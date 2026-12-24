@@ -1,0 +1,53 @@
+# agentlink host in a container (docs/docker.md, "Een host"): runs the
+# personal agents of a host (agent per rol design §3), each with only the
+# app's actions. In this directory, with in .env next to this file:
+#
+#   ANTHROPIC_API_KEY_FILE=<key file>   the API key the agents run on
+#   AGENTLINK_HOST_KEY_FILE=<key file>  the host key from Beheer › Agents
+#   AGENTLINK_HOST_API=<url>            the API of the app, such as
+#                                       https://<domain>/app/api/
+#   AGENTLINK_HOST_KNOWLEDGE_FILE=<file> optional: what anyone may know
+#                                       about the app (prices, a trial,
+#                                       where it runs), public text only;
+#                                       every agent reads it
+#
+#   docker compose -f compose.host.yaml up -d --build
+#
+# One host serves one app; for more apps a project per app (-p <app>).
+name: agentlink-host
+
+services:
+  host:
+    build: .
+    image: agentlink:local
+    restart: unless-stopped
+    entrypoint: ["/usr/bin/tini", "-s", "--", "agentlink", "host"]
+    # The host has no agent of its own: agentlink status says nothing here.
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - AGENTLINK_HOST_API=${AGENTLINK_HOST_API:?set AGENTLINK_HOST_API to the API of the app}
+      - AGENTLINK_HOST_KEY_FILE=/run/secrets/agentlink-host-key
+      - AGENTLINK_HOST_KNOWLEDGE=/etc/agentlink/openbaar.md
+    secrets:
+      - anthropic-api-key
+      - agentlink-host-key
+    volumes:
+      - home:/home/agent
+      - ${AGENTLINK_HOST_KNOWLEDGE_FILE:-/dev/null}:/etc/agentlink/openbaar.md:ro
+
+volumes:
+  home:
+
+secrets:
+  anthropic-api-key:
+    file: ${ANTHROPIC_API_KEY_FILE:?set ANTHROPIC_API_KEY_FILE to the path of the key file}
+  agentlink-host-key:
+    file: ${AGENTLINK_HOST_KEY_FILE:?set AGENTLINK_HOST_KEY_FILE to the path of the host key}
