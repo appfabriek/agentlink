@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# A new support agent from the template (supportagent/ next to this script,
+# docs/supportagent.md): the profile, the knowledge files, the test
+# set, the managed settings and the image, in DIR. DIR is in the repo of the
+# work (service agents design D8), such as <product>/agent. Files that exist
+# stay, so it is safe to run again.
+#
+#   new-supportagent DIR --id <container name> --name "Name in the app" \
+#     --app <app id> --product "Product" --customer "Customer" \
+#     --mcp <the task's MCP server> [--model <model id>]
+#
+# Then fill in what says "VUL IN:", add three cases to toets/, and run
+# DIR/requirements_check.py --no-source until it prints nothing.
+set -euo pipefail
+
+TEMPLATE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/supportagent"
+MODEL="claude-fable-5-2"
+DIR="" ID="" NAME="" APP="" PRODUCT="" CUSTOMER="" MCP=""
+
+usage() {
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  exit "${1:-64}"
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --id) ID="${2:-}"; shift 2 ;;
+    --name) NAME="${2:-}"; shift 2 ;;
+    --app) APP="${2:-}"; shift 2 ;;
+    --product) PRODUCT="${2:-}"; shift 2 ;;
+    --customer) CUSTOMER="${2:-}"; shift 2 ;;
+    --mcp) MCP="${2:-}"; shift 2 ;;
+    --model) MODEL="${2:-}"; shift 2 ;;
+    -h|--help) usage 0 ;;
+    -*) echo "new-supportagent: unknown option $1" >&2; usage ;;
+    *) [ -z "$DIR" ] || usage; DIR="$1"; shift ;;
+  esac
+done
+
+for value in "$DIR" "$ID" "$NAME" "$APP" "$PRODUCT" "$CUSTOMER" "$MCP" "$MODEL"; do
+  [ -n "$value" ] || usage
+done
+# These end up in file names, JSON and a compose file.
+for value in "$ID" "$APP" "$MCP" "$MODEL"; do
+  [[ "$value" =~ ^[a-z0-9][a-z0-9._-]*$ ]] ||
+    { echo "new-supportagent: '$value' may only hold a-z, 0-9, '.', '_' and '-'" >&2; exit 64; }
+done
+for value in "$NAME" "$PRODUCT" "$CUSTOMER"; do
+  case "$value" in *[\"\\\&\|]*|*$'\n'*)
+    echo "new-supportagent: '$value' may not hold \", \\, & or |" >&2; exit 64 ;;
+  esac
+done
+
+fill() {
+  sed -e "s|{{ID}}|$ID|g" -e "s|{{NAME}}|$NAME|g" -e "s|{{APP}}|$APP|g" \
+    -e "s|{{PRODUCT}}|$PRODUCT|g" -e "s|{{CUSTOMER}}|$CUSTOMER|g" \
+    -e "s|{{MCP}}|$MCP|g" -e "s|{{MODEL}}|$MODEL|g"
+}
+
+made=0
+while IFS= read -r file; do
+  target="$DIR/$file"
+  [ ! -e "$target" ] || continue
+  mkdir -p "$(dirname "$target")"
+  fill <"$TEMPLATE/$file" >"$target"
+  [ ! -x "$TEMPLATE/$file" ] || chmod +x "$target"
+  made=$((made + 1))
+done < <(cd "$TEMPLATE" && find . -type f ! -path './test/*' ! -name '*.pyc' | sed 's|^\./||' | sort)
+
+echo "new-supportagent: $made files in $DIR"
+echo "Still to do before it may go to the customer:"
+python3 -I "$DIR/requirements_check.py" "$DIR" --no-source 2>/dev/null | sed 's/^/  /' || true
