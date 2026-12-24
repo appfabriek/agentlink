@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "{{MCP}}": {
+      "type": "stdio",
+      "command": "/opt/supportagent/tool/{{MCP}}",
+      "args": []
+    }
+  }
+}
