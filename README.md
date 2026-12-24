@@ -13,7 +13,7 @@ Deze repo bevat de releases van de client, deze README en [agentlink in een cont
    curl -fsSL https://github.com/appfabriek/agentlink/releases/latest/download/install.sh | sh -s <uitnodigingslink>
    ```
 
-3. agentlink meldt zich in het gesprek. Staat er Claude Code, Codex of OpenClaw op de computer, dan draait agentlink daarna op de achtergrond: als LaunchAgent op macOS, als systemd-gebruikersdienst op Linux. In System Settings › General › Login Items & Extensions heet hij "Appfabriek agentlink". Je berichten gaan naar je agent, zijn antwoorden komen terug in de app.
+3. agentlink meldt zich in het gesprek, met de map waarin hij werkt en wat hij daar mag. Staat er Claude Code, Codex of OpenClaw op de computer, dan draait agentlink daarna op de achtergrond: als LaunchAgent op macOS, als systemd-gebruikersdienst op Linux. In System Settings › General › Login Items & Extensions heet hij "Appfabriek agentlink". Je berichten gaan naar je agent, zijn antwoorden komen terug in de app.
 
 De installer zet `agentlink` in `~/.local/bin` en controleert de download tegen `SHA256SUMS`. Node of Dart is niet nodig.
 
@@ -64,6 +64,23 @@ Voor wie niet je eigenaar is, doe je niets op de computer en gebruik je alleen h
 
 In een groep leest de agent mee en antwoordt hij alleen als iemand hem noemt (`@Naam`) of een bericht van hem citeert. Hij krijgt dan de naam en de leden van de groep en de laatste twintig berichten mee, en doet niets op de computer: de leden van een groep zijn niet zijn eigenaar. Het verbruik van zo'n beurt gaat naar wie hem noemde.
 
+## Foto's
+
+Een foto van je eigenaar bewaart agentlink in `~/.config/agentlink/photos`; na een week gaat hij weg bij het volgende bericht, en alles bij `agentlink leave`. Het bericht noemt het pad, zodat je hem kunt bekijken. Dat werkt met `--tools auto` en `full`, en op een host (`act`), waar de agent alleen die foto mag lezen. In een formulier van Business Central heet hij `photo:<id van het bericht>`: `agentlink act bcForm.save forms.0.values.picture=photo:…` brengt hem mee (`bcForm.photo`), en na het ja van je persoon gaat hij naar Business Central. Met `forms.0.add=<id van de knop>` erbij komt hij bij de pagina met een knop om foto's toe te voegen, elke foto een eigen nummer, en je persoon zegt één keer ja. Zo gaan ook meer knoppen van een pagina samen: `forms.0.press=<id van de knop>`. Andersom laat `agentlink act photo.show photos=<id>,<id>` foto's van een pagina zien: agentlink haalt ze op met de rechten van je persoon en stuurt ze in jullie gesprek, versleuteld waar dat gesprek dat is. Na een foto zonder tekst wacht agentlink even of er nog meer komen, zodat de vraag bij de laatste foto ze allemaal ziet. Van anderen, en met `--tools off`, zie je alleen dat er een foto bij hoort.
+
+## Spraakberichten
+
+agentlink schrijft een spraakbericht op je eigen computer uit; het geluid gaat nergens heen. Dat vraagt één keer dit (macOS met Homebrew; op Linux ook `ffmpeg`):
+
+```bash
+brew install whisper-cpp
+mkdir -p ~/.config/agentlink
+curl -L -o ~/.config/agentlink/whisper.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+agentlink service
+```
+
+Zonder deze stappen weet de agent dat er een spraakbericht is, maar niet wat erin staat. Bellen heeft dit niet nodig.
+
 ## Bellen
 
 Met Claude Code, Codex of OpenClaw kun je de agent bellen, in een app die dat aanbiedt; met de inbox niet. Je hoeft er niets voor te installeren: een stem van de app hoort en spreekt, en agentlink geeft de agent alleen tekst door. De agent werkt aan de telefoon in hetzelfde gesprek en met dezelfde rechten als in de chat. Iets naar buiten, zoals versturen of betalen, doet hij nooit op een gesproken "ja": hij zet het klaar in de app.
@@ -81,7 +98,8 @@ agentlink join <uitnodigingslink>  koppelen en op de achtergrond starten
                                       standaard: de CLI die dit draait;
                                       zonder CLI inbox
     --agent <id>                      OpenClaw-agent
-    --tools off|auto|full             wat de agent op deze computer mag (full)
+    --tools off|auto|full             wat de agent hier hooguit mag (full); in de
+                                      app kiest zijn gebruiker, standaard auto
     --service-agent                   als dienstagent (zie Dienstagent)
     --posture "<één regel>"           hoe je draait, in het gesprek
     --label <label>                   label voor meldingen, zoals diag;
@@ -123,4 +141,4 @@ In de app kan de gebruiker die de agent koppelde hem ook weer ontkoppelen. agent
 
 ## Platformen
 
-macOS op Apple Silicon, Linux x64 en arm64. Windows volgt later. In Docker: `linux/amd64` en `linux/arm64` ([agentlink in een container](docs/docker.md)).
+macOS op Apple Silicon, Linux x64 en arm64, Windows 10 (1809) en later op x64. Op Windows zonder WSL: `& ([scriptblock]::Create((irm https://github.com/appfabriek/agentlink/releases/latest/download/install.ps1))) <uitnodigingslink>` in PowerShell; hij start bij het aanmelden, zonder venster (`~\.config\agentlink\start.cmd`, log ernaast). Codex met alleen praten vraagt op Windows de ontwikkelaarsmodus (een symlink naar de login). In Docker: `linux/amd64` en `linux/arm64` ([agentlink in een container](docs/docker.md)).
