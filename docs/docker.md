@@ -221,6 +221,20 @@ Het installatiecommando werkt in de container niet; de root is alleen-lezen.
   docker start agentlink
   ```
 
+## Een host
+
+Een host draait de persoonlijke agents van een koppeling (agent per rol), elk met alleen de handelingen van de app.
+Met `compose.host.yaml` en in `.env` `ANTHROPIC_API_KEY_FILE` (de API-sleutel waarop de agents draaien),
+`AGENTLINK_HOST_KEY_FILE` (de host-sleutel uit Beheer › Agents) en `AGENTLINK_HOST_API` (de API van de app):
+
+```bash
+docker compose -f compose.host.yaml up -d --build
+```
+
+Eén host per app; voor meer apps een project per app (`-p <app>`). De homes van de agents staan op het volume; weg
+ermee is niet erg: de host maakt ze opnieuw, met nieuwe sleutels. Een nieuwe host-sleutel in Beheer stopt de oude
+host. Het image heeft alleen Claude Code: een agent op een eigen OpenAI-sleutel (Codex) start hier niet.
+
 ## Een eigen image voor een taak
 
 Een dienstagent krijgt een eigen image dat op dit image bouwt. Daarin staat zijn gereedschap, zijn werkmap en wat hij
@@ -258,6 +272,10 @@ ENV AGENTLINK_JOIN_ARGS="--service-agent --tools off" \
   Moet er iets gebeuren vóór het koppelen, laat dan je eigen script beginnen en eindigen met
   `exec agentlink-start`. Houd `tini` vooraan.
 - **Een andere CLI:** bouw op `--target base` en installeer die CLI zelf.
+
+**Een supportagent** (een dienstagent die storingen en vragen van een klant over een product beantwoordt) heeft
+een eigen sjabloon op dit image, met de broncode van het product erin en de eisen waaraan hij moet voldoen:
+[supportagent.md](supportagent.md).
 
 Zo bouwt Appfabriek zelf de diagnoseagent van Appfabriek Diagnose (`appfabriek/crtdiag`, map `agent/`; die repo is
 niet openbaar): beheerde instellingen die alleen zijn eigen MCP-server toestaan en elk ander gereedschap weigeren, een
