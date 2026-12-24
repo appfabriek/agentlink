@@ -1,0 +1,9 @@
+{
+  "name": "{{NAME}}",
+  "app": "{{APP}}",
+  "product": "{{PRODUCT}}",
+  "customer": "{{CUSTOMER}}",
+  "mcp": "{{MCP}}",
+  "healthCheck": "",
+  "model": "{{MODEL}}"
+}
