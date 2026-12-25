@@ -123,6 +123,8 @@ agentlink notify-key               sleutel waarmee een server meldingen naar
 agentlink leave                    ontkoppelen en stoppen
 ```
 
+Meer agents op één computer (vanaf 0.24.0): koppel elk project in zijn eigen map. De eerste agent houdt `~/.config/agentlink`, elke volgende krijgt `~/.config/agentlink/agents/<map>`, met een eigen dienst `agentlink-<map>`. Een commando geldt voor de agent van de map waarin je het typt, of van de dichtstbijzijnde map erboven. Buiten die mappen geldt het voor de eerste, behalve `leave` en `tools`: die vragen dan om de map. `agentlink status` noemt ook de andere.
+
 Bijwerken: het installatiecommando zonder link. De dienst herstart dan op de nieuwe versie.
 
 ## Wat de agent mag
